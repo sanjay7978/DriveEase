@@ -653,6 +653,7 @@ BEGIN
 
   DROP TEMPORARY TABLE IF EXISTS tmp_branch_summary;
   CREATE TEMPORARY TABLE tmp_branch_summary (
+    line_no INT AUTO_INCREMENT PRIMARY KEY,
     branch VARCHAR(90), revenue DECIMAL(12,2), fleet VARCHAR(200));
 
   OPEN c_branch;
@@ -683,12 +684,12 @@ BEGIN
       CLOSE c_fleet;
     END;
 
-    INSERT INTO tmp_branch_summary VALUES
+    INSERT INTO tmp_branch_summary (branch, revenue, fleet) VALUES
       (CONCAT(v_bname, ' (', v_city, ')'), v_rev, NULLIF(TRIM(v_fleet), ''));
   END LOOP;
   CLOSE c_branch;
 
-  SELECT * FROM tmp_branch_summary;
+  SELECT branch, revenue, fleet FROM tmp_branch_summary ORDER BY line_no;
   DROP TEMPORARY TABLE tmp_branch_summary;
 END$$
 

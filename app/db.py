@@ -4,6 +4,7 @@ Every business operation is done by the stored routines in MySQL
 (procedures, functions, modules, triggers); this module only calls them.
 """
 import os
+import ssl
 
 import pymysql
 import pymysql.cursors
@@ -12,12 +13,23 @@ DB_HOST = os.environ.get("DRIVEEASE_DB_HOST", "localhost")
 DB_USER = os.environ.get("DRIVEEASE_DB_USER", "driveease")
 DB_PASSWORD = os.environ.get("DRIVEEASE_DB_PASSWORD", "driveease")
 DB_NAME = os.environ.get("DRIVEEASE_DB_NAME", "driveease")
+DB_PORT = int(os.environ.get("DRIVEEASE_DB_PORT", 3306))
+# Hosted MySQL needs TLS: set DRIVEEASE_DB_CA to the provider's CA certificate (PEM text).
+DB_CA = os.environ.get("DRIVEEASE_DB_CA", "")
+
+
+def ssl_options():
+    """TLS arguments for PyMySQL; empty for a local server with no CA configured."""
+    if not DB_CA:
+        return {}
+    context = ssl.create_default_context(cadata=DB_CA.replace("\\n", "\n"))
+    return {"ssl": context}
 
 
 def connect():
     """Open a new connection. autocommit is OFF so every page action is one transaction."""
-    return pymysql.connect(host=DB_HOST, user=DB_USER, password=DB_PASSWORD, database=DB_NAME,
-                           cursorclass=pymysql.cursors.DictCursor, autocommit=False)
+    return pymysql.connect(host=DB_HOST, port=DB_PORT, user=DB_USER, password=DB_PASSWORD, database=DB_NAME,
+                           cursorclass=pymysql.cursors.DictCursor, autocommit=False, **ssl_options())
 
 
 def _drain(cur):

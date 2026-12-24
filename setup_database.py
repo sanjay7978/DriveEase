@@ -2,6 +2,8 @@
 
     .venv/bin/python setup_database.py            # tables + objects + sample data
     .venv/bin/python setup_database.py --tests    # ...and run the 28 test cases
+    .venv/bin/python setup_database.py --hosted   # build into the hosted database named by
+                                                  # the DRIVEEASE_DB_* variables (skips step 0)
 
 Step 0 (00_create_database.sql) needs the MySQL root user; set
 MYSQL_ROOT_PASSWORD if your root user has a password (Homebrew default: none).
@@ -13,6 +15,9 @@ import sys
 from pathlib import Path
 
 import pymysql
+
+sys.path.insert(0, str(Path(__file__).parent / "app"))
+import db  # noqa: E402
 
 SQL_DIR = Path(__file__).parent / "sql"
 FILES = ["01_tables.sql", "02_functions.sql", "03_procedures.sql", "04_modules.sql",
@@ -63,22 +68,29 @@ def run_file(conn, path):
 
 
 def main():
-    root = pymysql.connect(host="localhost", user="root",
-                           password=os.environ.get("MYSQL_ROOT_PASSWORD", ""), autocommit=True)
-    print("Creating database and user (as root)...")
-    run_file(root, SQL_DIR / "00_create_database.sql")
-    root.close()
-
-    conn = pymysql.connect(host="localhost", user="driveease", password="driveease",
-                           database="driveease", autocommit=True)
-    print("Building schema as driveease...")
+    if "--hosted" in sys.argv:
+        conn = pymysql.connect(host=db.DB_HOST, port=db.DB_PORT, user=db.DB_USER,
+                               password=db.DB_PASSWORD, autocommit=True, **db.ssl_options())
+        with conn.cursor() as cur:  # the sql/ files expect the name "driveease"
+            cur.execute("CREATE DATABASE IF NOT EXISTS driveease "
+                        "CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci")
+        conn.select_db("driveease")
+    else:
+        root = pymysql.connect(host="localhost", user="root",
+                               password=os.environ.get("MYSQL_ROOT_PASSWORD", ""), autocommit=True)
+        print("Creating database and user (as root)...")
+        run_file(root, SQL_DIR / "00_create_database.sql")
+        root.close()
+        conn = pymysql.connect(host="localhost", user="driveease", password="driveease",
+                               database="driveease", autocommit=True)
+    print("Building schema...")
     for name in FILES:
         run_file(conn, SQL_DIR / name)
 
     with conn.cursor() as cur:
-        cur.execute("""SELECT 'routines', COUNT(*) FROM information_schema.routines WHERE routine_schema = 'driveease'
-                       UNION ALL SELECT 'triggers', COUNT(*) FROM information_schema.triggers WHERE trigger_schema = 'driveease'
-                       UNION ALL SELECT 'tables/views', COUNT(*) FROM information_schema.tables WHERE table_schema = 'driveease'""")
+        cur.execute("""SELECT 'routines', COUNT(*) FROM information_schema.routines WHERE routine_schema = DATABASE()
+                       UNION ALL SELECT 'triggers', COUNT(*) FROM information_schema.triggers WHERE trigger_schema = DATABASE()
+                       UNION ALL SELECT 'tables/views', COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE()""")
         for kind, n in cur.fetchall():
             print(f"  {kind:13} {n}")
 
