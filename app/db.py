@@ -14,6 +14,9 @@ DB_USER = os.environ.get("DRIVEEASE_DB_USER", "driveease")
 DB_PASSWORD = os.environ.get("DRIVEEASE_DB_PASSWORD", "driveease")
 DB_NAME = os.environ.get("DRIVEEASE_DB_NAME", "driveease")
 DB_PORT = int(os.environ.get("DRIVEEASE_DB_PORT", 3306))
+# Business time zone: NOW(), late fees and overdue checks use Indian time on any server.
+DB_TIME_ZONE = os.environ.get("DRIVEEASE_DB_TIME_ZONE", "+05:30")
+SET_TIME_ZONE = f"SET time_zone = '{DB_TIME_ZONE}'"
 # Hosted MySQL needs TLS: set DRIVEEASE_DB_CA to the provider's CA certificate (PEM text).
 DB_CA = os.environ.get("DRIVEEASE_DB_CA", "")
 
@@ -29,7 +32,8 @@ def ssl_options():
 def connect():
     """Open a new connection. autocommit is OFF so every page action is one transaction."""
     return pymysql.connect(host=DB_HOST, port=DB_PORT, user=DB_USER, password=DB_PASSWORD, database=DB_NAME,
-                           cursorclass=pymysql.cursors.DictCursor, autocommit=False, **ssl_options())
+                           cursorclass=pymysql.cursors.DictCursor, autocommit=False,
+                           init_command=SET_TIME_ZONE, **ssl_options())
 
 
 def _drain(cur):
