@@ -70,7 +70,8 @@ def run_file(conn, path):
 def main():
     if "--hosted" in sys.argv:
         conn = pymysql.connect(host=db.DB_HOST, port=db.DB_PORT, user=db.DB_USER,
-                               password=db.DB_PASSWORD, autocommit=True, **db.ssl_options())
+                               password=db.DB_PASSWORD, autocommit=True,
+                               init_command=db.SET_TIME_ZONE, **db.ssl_options())
         with conn.cursor() as cur:  # the sql/ files expect the name "driveease"
             cur.execute("CREATE DATABASE IF NOT EXISTS driveease "
                         "CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci")
@@ -82,7 +83,8 @@ def main():
         run_file(root, SQL_DIR / "00_create_database.sql")
         root.close()
         conn = pymysql.connect(host="localhost", user="driveease", password="driveease",
-                               database="driveease", autocommit=True)
+                               database="driveease", autocommit=True,
+                               init_command=db.SET_TIME_ZONE)
     print("Building schema...")
     for name in FILES:
         run_file(conn, SQL_DIR / name)
