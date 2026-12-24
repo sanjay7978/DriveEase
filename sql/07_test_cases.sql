@@ -54,7 +54,7 @@ BEGIN
 
   DROP TEMPORARY TABLE IF EXISTS test_result;
   CREATE TEMPORARY TABLE test_result (
-    tc VARCHAR(6), result VARCHAR(4), area VARCHAR(10),
+    line_no INT AUTO_INCREMENT PRIMARY KEY, tc VARCHAR(6), result VARCHAR(4), area VARCHAR(10),
     test_case VARCHAR(160), actual_output VARCHAR(250)) ENGINE = MEMORY;
 
   SET autocommit = 0;
@@ -297,7 +297,7 @@ BEGIN
   -- (a MySQL temporary table cannot be opened twice in one query, so the
   --  totals are worked out first and added as the last row)
   SELECT SUM(result = 'PASS'), SUM(result = 'FAIL') INTO v_n, v_n2 FROM test_result;
-  INSERT INTO test_result VALUES
+  INSERT INTO test_result (tc, result, area, test_case, actual_output) VALUES
     ('TOTAL', IF(v_n2 = 0, 'PASS', 'FAIL'), '',
      CONCAT(v_n, ' passed, ', v_n2, ' failed, ', v_n + v_n2, ' total'), 'All test changes rolled back');
   SELECT tc, result, area, test_case, actual_output FROM test_result;

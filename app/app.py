@@ -16,7 +16,7 @@ from flask import Flask, flash, redirect, render_template, request, url_for
 import db
 
 app = Flask(__name__)
-app.secret_key = "driveease-dev-key"
+app.secret_key = os.environ.get("DRIVEEASE_SECRET_KEY", "driveease-dev-key")
 
 PAYMENT_METHODS = ["CASH", "CARD", "UPI", "NETBANKING"]
 FUEL_TYPES = ["PETROL", "DIESEL", "CNG", "ELECTRIC"]
